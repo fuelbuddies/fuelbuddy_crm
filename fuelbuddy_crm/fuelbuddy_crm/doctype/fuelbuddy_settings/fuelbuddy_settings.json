@@ -11,6 +11,8 @@
   "enable_manual_order_creation",
   "enable_auto_invoicing",
   "auto_invoicing_discount_source",
+  "enable_dn_discount",
+  "enable_dn_reprice",
   "credit_limit_section",
   "enable_credit_limit",
   "business_documents_section",
@@ -60,6 +62,20 @@
    "fieldtype": "Select",
    "label": "Invoicing Discount Source",
    "options": "Quotation\nOpportunity"
+  },
+  {
+   "default": "0",
+   "description": "When enabled, each Delivery Note line on a Sales Order is priced when it is created or saved as a draft (never at submit) at the rate its monthly invoice will bill: the Force Majeure rate on a Force Majeure day, else the deal from the Invoicing Discount Source off the Sales Order line's current list price (Slab deals use the month-to-date litres); returns copy the original delivery's price. This switch does not change credit notes. When disabled, Delivery Notes keep the price they are punched with. (IDEV-3615)",
+   "fieldname": "enable_dn_discount",
+   "fieldtype": "Check",
+   "label": "Enable Deal Discount on Delivery Notes"
+  },
+  {
+   "default": "0",
+   "description": "When enabled, a background job every 4 hours (02:00, 06:00, 10:00, 14:00, 18:00, 22:00) re-prices draft and submitted Delivery Notes after a deal edit, a Force Majeure decision, a Sales Order price change, a Slab tier change and at month end; Delivery Notes already on a submitted Sales Invoice take that invoice's rate. A Delivery Note's selling price never posts to GL or stock, so it is updated in place and recorded in the Version history. Needs Enable Deal Discount on Delivery Notes. When disabled, nothing is re-priced after save. (IDEV-3615)",
+   "fieldname": "enable_dn_reprice",
+   "fieldtype": "Check",
+   "label": "Enable 4-Hourly Delivery Note Re-price"
   },
   {
    "fieldname": "credit_limit_section",
@@ -146,7 +162,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-09-16 12:00:00.000000",
+ "modified": "2026-12-04 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Fuelbuddy CRM",
  "name": "Fuelbuddy Settings",
