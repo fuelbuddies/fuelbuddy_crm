@@ -484,3 +484,21 @@ def _add_hook(doctype, event, method):
 
 # IDEV-3615 (1/3): price the deal discount on Delivery Notes at insert / draft re-save.
 _add_hook("Delivery Note", "before_validate", "fuelbuddy_crm.dn_pricing.price_delivery_note")
+
+# IDEV-3615 (2/3): events only mark Sales Order.custom_dn_reprice_from; the 4-hourly job
+# re-prices draft + submitted DNs. Cron skips 00:00 (wallet reconcile, monthly SO clone)
+# and 12:00 (auto-invoicing).
+_add_hook("Opportunity", "on_update", "fuelbuddy_crm.dn_reprice.on_opportunity_update")
+for _event in ("on_submit", "on_update_after_submit", "on_cancel"):
+    _add_hook("Force Majeure Pricing", _event, "fuelbuddy_crm.dn_reprice.on_force_majeure_pricing_change")
+for _event in ("on_submit", "on_cancel"):
+    _add_hook("Force Majeure Trigger", _event, "fuelbuddy_crm.dn_reprice.on_force_majeure_trigger_change")
+for _dt in ("Sales Order", "Sales Order Item"):
+    _add_hook(_dt, "on_update_after_submit", "fuelbuddy_crm.dn_reprice.on_sales_order_update_after_submit")
+_add_hook("Delivery Note", "on_update", "fuelbuddy_crm.dn_reprice.on_delivery_note_update")
+for _event in ("on_submit", "on_cancel"):
+    _add_hook("Sales Invoice", _event, "fuelbuddy_crm.dn_reprice.on_sales_invoice_change")
+scheduler_events["cron"]["0 2-23/4 * * *"] = ["fuelbuddy_crm.dn_reprice.enqueue_run"]
+# Month-end true-up: marks last month's SOs at 00:00 on the 1st; the 02:00 run re-prices them.
+scheduler_events["monthly"].append("fuelbuddy_crm.dn_reprice.mark_previous_month")
+persistent_cache_keys = ["fuelbuddy_crm:dn_reprice:*"]  # the job's redis sets survive clear_cache
