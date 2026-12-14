@@ -474,3 +474,13 @@ scheduler_events = {
         "fuelbuddy_crm.billing_repair.nightly_drift_audit",
     ],
 }
+
+
+def _add_hook(doctype, event, method):
+    """Append a handler to doc_events, whether the event holds a string or a list."""
+    current = doc_events.setdefault(doctype, {}).get(event) or []
+    doc_events[doctype][event] = [*([current] if isinstance(current, str) else current), method]
+
+
+# IDEV-3615 (1/3): price the deal discount on Delivery Notes at insert / draft re-save.
+_add_hook("Delivery Note", "before_validate", "fuelbuddy_crm.dn_pricing.price_delivery_note")
