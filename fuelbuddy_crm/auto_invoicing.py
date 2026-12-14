@@ -375,7 +375,8 @@ def rebuild_lines_from_dn_range(doc, method=None):
 	discount or another price is not offered again. Off by default; switched on
 	only after the IDEV-3268 one-time billing repair has run on the site. Off, the
 	status filter and amount fraction above apply unchanged."""
-	if not doc.is_new() or doc.flags.get("fb_auto_invoicing"):
+	# Credit notes keep the lines they were made with (IDEV-3615).
+	if not doc.is_new() or doc.flags.get("fb_auto_invoicing") or doc.get("is_return"):
 		return
 	from_date, to_date = doc.get("custom_dn_from_date"), doc.get("custom_dn_to_date")
 	if not (from_date and to_date):
