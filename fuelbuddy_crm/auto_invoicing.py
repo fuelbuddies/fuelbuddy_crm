@@ -375,7 +375,8 @@ def rebuild_lines_from_dn_range(doc, method=None):
 	discount or another price is not offered again. Off by default; switched on
 	only after the IDEV-3268 one-time billing repair has run on the site. Off, the
 	status filter and amount fraction above apply unchanged."""
-	if not doc.is_new() or doc.flags.get("fb_auto_invoicing"):
+	# Credit notes keep the lines they were made with (IDEV-3615).
+	if not doc.is_new() or doc.flags.get("fb_auto_invoicing") or doc.get("is_return"):
 		return
 	from_date, to_date = doc.get("custom_dn_from_date"), doc.get("custom_dn_to_date")
 	if not (from_date and to_date):
@@ -532,11 +533,12 @@ def _discount_source(so):
 	return so
 
 
-def _apply_quotation_discount(si, so):
+def _apply_quotation_discount(si, so, src=None):
 	"""Apply the deal discount as a PER-LINE rate reduction: the line keeps its
 	catalog ``price_list_rate`` and the formula computes ``rate`` off it, so the
 	invoice reads "3.30 list -> 2.97 rate" and VAT is charged on the discounted
-	amount. Formula source is the Quotation or Opportunity (see ``_discount_source``).
+	amount. Formula source is the Quotation or Opportunity (see ``_discount_source``);
+	callers pricing many deliveries of one SO pass it in as ``src``.
 
 	# ponytail: for Split invoices slabs/caps apply per split invoice, not per
 	# SO cycle total -- revisit if the business wants cycle-level slab qty.
@@ -549,7 +551,8 @@ def _apply_quotation_discount(si, so):
 	if not items:
 		return
 
-	src = _discount_source(so)
+	if src is None:
+		src = _discount_source(so)
 	method = (_src_get(src, "custom_discount_method") or "").strip()
 	if not method:
 		return
