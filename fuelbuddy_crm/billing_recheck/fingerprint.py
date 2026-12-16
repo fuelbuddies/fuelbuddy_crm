@@ -294,10 +294,19 @@ def parse_modules(root, app):
 	return {key: ast.parse(pathlib.Path(root, path).read_text()) for key, path in modules.items()}
 
 
+def located(trees, mod, dotted):
+	"""(parsed module, dotted path) where a segment lives in this version. frappe 15.130.0 merged
+	BaseDocument into Document (model/document.py) and left model/base_document.py as a re-export;
+	without this its six segments would hash as ABSENT and a pin would not cover them."""
+	if mod == "base_document" and find(trees[mod], "BaseDocument") is None:
+		return trees["document"], dotted.replace("BaseDocument.", "Document.")
+	return trees[mod], dotted
+
+
 def fingerprints(trees, app):
 	"""{segment key: hash} for ``app`` from {module key: parsed module}."""
 	_modules, segments = APPS[app]
-	return {key: segment_hash(trees[mod], dotted) for key, (mod, dotted) in segments.items()}
+	return {key: segment_hash(*located(trees, mod, dotted)) for key, (mod, dotted) in segments.items()}
 
 
 def tree_callers(root, app="erpnext", name=WALK):

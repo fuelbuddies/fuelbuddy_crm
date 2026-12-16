@@ -111,6 +111,45 @@ class TestPins(unittest.TestCase):
 					self.assertEqual(set(pinned["segments"]), set(segments))
 		self.assertEqual(pins["erpnext"]["15.96.0"]["callers"], 2)
 
+	def test_only_the_must_not_exist_segments_are_pinned_absent(self):
+		"""A pin of ABSENT on any other segment means the code moved and the pin no longer covers it."""
+		must_not_exist = {
+			"erpnext": {
+				"delivery_note.DeliveryNote.set_status",
+				"delivery_note.DeliveryNote.get_status",
+				"delivery_note.DeliveryNote.update_billing_percentage",
+				"delivery_note.DeliveryNote._update_percent_field",
+				"status_updater.StatusUpdater.get_status",
+			},
+			"frappe": set(),
+		}
+		pins = fp.load_pins()
+		for app, allowed in must_not_exist.items():
+			for version, pinned in pins[app].items():
+				with self.subTest(app=app, version=version):
+					absent = {key for key, value in pinned["segments"].items() if value == fp.ABSENT}
+					self.assertEqual(absent, allowed)
+
+	def test_base_document_segments_follow_the_merge_into_document(self):
+		"""frappe 15.130.0 merged BaseDocument into Document; the same code has the same fingerprint."""
+		body = "\tdef as_dict(self):\n\t\treturn 1\n"
+		controller = "def get_controller(doctype):\n\treturn doctype\n"
+		before = {
+			"base_document": ast.parse("class BaseDocument:\n" + body + controller),
+			"document": ast.parse("class Document(BaseDocument):\n\tpass\n"),
+		}
+		after = {
+			"base_document": ast.parse("from frappe.model.document import *\n"),
+			"document": ast.parse("class Document:\n" + body + controller),
+		}
+		for dotted in ("BaseDocument.as_dict", "get_controller"):
+			with self.subTest(dotted=dotted):
+				old, new = (
+					fp.segment_hash(*fp.located(trees, "base_document", dotted)) for trees in (before, after)
+				)
+				self.assertNotEqual(old, fp.ABSENT)
+				self.assertEqual(new, old)
+
 	def test_line_guard_premise_is_pinned(self):
 		for key in (
 			"status_updater.StatusUpdater.update_qty",
