@@ -132,6 +132,9 @@ def remaining_litres(so_item):
 	draft = _number(so_item.get("custom_delivery_note_qty_in_draft"), 0)
 	conversion_factor = _number(so_item.get("conversion_factor"), 1)
 	remaining_txn = qty - delivered - draft
+	# IDEV-3729: float dust on a used-up line would become a 0 qty DN row, which ERP refuses.
+	if abs(remaining_txn) <= EPSILON:
+		return 0
 	return remaining_txn * conversion_factor
 
 
