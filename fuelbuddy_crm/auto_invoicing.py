@@ -392,7 +392,7 @@ def rebuild_lines_from_dn_range(doc, method=None):
 		filters={"name": ("in", list({r.sales_order for r in doc.items if r.get("sales_order")}))},
 		pluck="custom_transaction_type",
 	)
-	if all(t == "Export" for t in so_types):
+	if so_types and all(t == "Export" for t in so_types):
 		return
 
 	if litres_rebuild_enabled():
