@@ -1,12 +1,12 @@
 {
 	"_meta": {
 		"purpose": "Shared cases for the SO allocator. erp-functions (JS) is the source; fuelbuddy_crm/so_allocator.py (Python) must reproduce every expected value.",
-		"generated_by": "_shared/gen_so_allocator_cases.mjs (node v26.10.0)",
-		"erp_functions_commit": "e85a9245752370e6d532e51e48f6a796af00f83d",
+		"generated_by": "_shared/gen_so_allocator_cases.mjs (node v22.22.3)",
+		"erp_functions_commit": "f8666cba0b151af4270b96fc6f89ae3a7e55a8ea",
 		"source_blobs": {
-			"src/erp/allocateSalesOrders.js": "50369b50008adc8e171481260239e46118d206d9",
+			"src/erp/allocateSalesOrders.js": "0d83c39889221c2bb507b4c13afe1d94305782a9",
 			"src/erp/reconcileDeliveryNoteLines.js": "9001ee5ba061b3361a8b8bb6bae6bde2c5ee11b3",
-			"src/erp/createDeliveryNote.js": "c9b9d9138c4471ee60d906c6ff88232a8f60ea7d",
+			"src/erp/createDeliveryNote.js": "2b9eca6743a21eef344b06af072e52ca4b5904b5",
 			"src/lib/utils/deliveryNote.util.js": "2426cadea5a235eb54d75b1dba3b20c803188e22"
 		},
 		"reconcile_line_projection": [
@@ -320,6 +320,26 @@
 				"conversion_factor": 1
 			},
 			"expected": 9700
+		},
+		{
+			"name": "used-up line left with float dust is 0 (350000 - 331322.61 - 18677.39)",
+			"soItem": {
+				"qty": 350000,
+				"delivered_qty": 331322.61,
+				"custom_delivery_note_qty_in_draft": 18677.39,
+				"conversion_factor": 1
+			},
+			"expected": 0
+		},
+		{
+			"name": "used-up line left with float dust is 0 (108000 - 107932.98 - 67.02)",
+			"soItem": {
+				"qty": 108000,
+				"delivered_qty": 107932.98,
+				"custom_delivery_note_qty_in_draft": 67.02,
+				"conversion_factor": 1
+			},
+			"expected": 0
 		}
 	],
 	"allocate": [
@@ -769,6 +789,62 @@
 						"so": "SO-B",
 						"so_detail": "soi-b",
 						"allocatedLitres": 200
+					}
+				],
+				"leftover": 0
+			}
+		},
+		{
+			"name": "a used-up line left with float dust gets no line; all litres go to the next",
+			"dispensedLitres": 500,
+			"candidates": [
+				{
+					"so": {
+						"name": "SO-A"
+					},
+					"soItem": {
+						"name": "soi-a",
+						"item_code": "FB/FL/00001",
+						"item_name": "Diesel",
+						"uom": "Litre",
+						"conversion_factor": 1,
+						"rate": 3.51,
+						"price_list_rate": 3.51,
+						"discount_percentage": 0,
+						"discount_amount": 0,
+						"qty": 350000,
+						"delivered_qty": 331322.61,
+						"custom_delivery_note_qty_in_draft": 18677.39,
+						"returned_qty": 0
+					}
+				},
+				{
+					"so": {
+						"name": "SO-B"
+					},
+					"soItem": {
+						"name": "soi-b",
+						"item_code": "FB/FL/00001",
+						"item_name": "Diesel",
+						"uom": "Litre",
+						"conversion_factor": 1,
+						"rate": 3.51,
+						"price_list_rate": 3.51,
+						"discount_percentage": 0,
+						"discount_amount": 0,
+						"qty": 1000,
+						"delivered_qty": 0,
+						"custom_delivery_note_qty_in_draft": 0,
+						"returned_qty": 0
+					}
+				}
+			],
+			"expected": {
+				"allocations": [
+					{
+						"so": "SO-B",
+						"so_detail": "soi-b",
+						"allocatedLitres": 500
 					}
 				],
 				"leftover": 0
@@ -1513,6 +1589,105 @@
 				"error": "NO_EXISTING_LINES",
 				"leftover": null,
 				"lines": null
+			}
+		},
+		{
+			"name": "increase skips a used-up SO left with float dust and lands on the next SO",
+			"existingLines": [
+				{
+					"item_code": "FB/FL/00001",
+					"against_sales_order": "SO-A",
+					"so_detail": "soi-a",
+					"qty": 1000,
+					"uom": "Litre",
+					"conversion_factor": 1,
+					"rate": 3.51,
+					"custom_customer_asset": "ASSET-1"
+				}
+			],
+			"newQtyLitres": 1300,
+			"deltaCandidates": [
+				{
+					"so": {
+						"name": "SO-A"
+					},
+					"soItem": {
+						"name": "soi-a",
+						"item_code": "FB/FL/00001",
+						"item_name": "Diesel",
+						"uom": "Litre",
+						"conversion_factor": 1,
+						"rate": 3.51,
+						"price_list_rate": 3.51,
+						"discount_percentage": 0,
+						"discount_amount": 0,
+						"qty": 1000,
+						"delivered_qty": 1000,
+						"custom_delivery_note_qty_in_draft": 0,
+						"returned_qty": 0
+					}
+				},
+				{
+					"so": {
+						"name": "SO-B"
+					},
+					"soItem": {
+						"name": "soi-b",
+						"item_code": "FB/FL/00001",
+						"item_name": "Diesel",
+						"uom": "Litre",
+						"conversion_factor": 1,
+						"rate": 3.51,
+						"price_list_rate": 3.51,
+						"discount_percentage": 0,
+						"discount_amount": 0,
+						"qty": 108000,
+						"delivered_qty": 107932.98,
+						"custom_delivery_note_qty_in_draft": 67.02,
+						"returned_qty": 0
+					}
+				},
+				{
+					"so": {
+						"name": "SO-C"
+					},
+					"soItem": {
+						"name": "soi-c",
+						"item_code": "FB/FL/00001",
+						"item_name": "Diesel",
+						"uom": "Litre",
+						"conversion_factor": 1,
+						"rate": 3.51,
+						"price_list_rate": 3.51,
+						"discount_percentage": 0,
+						"discount_amount": 0,
+						"qty": 1000,
+						"delivered_qty": 0,
+						"custom_delivery_note_qty_in_draft": 0,
+						"returned_qty": 0
+					}
+				}
+			],
+			"expected": {
+				"changed": true,
+				"error": null,
+				"leftover": 0,
+				"lines": [
+					{
+						"against_sales_order": "SO-A",
+						"so_detail": "soi-a",
+						"qty": 1000,
+						"uom": "Litre",
+						"conversion_factor": 1
+					},
+					{
+						"against_sales_order": "SO-C",
+						"so_detail": "soi-c",
+						"qty": 300,
+						"uom": "Litre",
+						"conversion_factor": 1
+					}
+				]
 			}
 		}
 	]

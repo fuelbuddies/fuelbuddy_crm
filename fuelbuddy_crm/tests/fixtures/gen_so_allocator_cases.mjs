@@ -44,7 +44,10 @@ const remainingCases = [
   { name: 'unparseable values count as zero / factor 1', soItem: { qty: 'abc', delivered_qty: 'x', conversion_factor: 'IG' } },
   { name: 'fractional litres', soItem: { qty: 5000.123, delivered_qty: 1234.567, custom_delivery_note_qty_in_draft: 0.001, returned_qty: 0.5, conversion_factor: 1 } },
   // 400 delivered, then a 100 return submitted: ERPNext shows delivered 300 (net) and returned 100
-  { name: 'a return frees its qty once (delivered_qty is already net of it)', soItem: { qty: 10000, delivered_qty: 300, custom_delivery_note_qty_in_draft: 0, returned_qty: 100, conversion_factor: 1 } }
+  { name: 'a return frees its qty once (delivered_qty is already net of it)', soItem: { qty: 10000, delivered_qty: 300, custom_delivery_note_qty_in_draft: 0, returned_qty: 100, conversion_factor: 1 } },
+  // IDEV-3729: in floating point these leave 1.46e-11 and 4.08e-12, not 0
+  { name: 'used-up line left with float dust is 0 (350000 - 331322.61 - 18677.39)', soItem: { qty: 350000, delivered_qty: 331322.61, custom_delivery_note_qty_in_draft: 18677.39, conversion_factor: 1 } },
+  { name: 'used-up line left with float dust is 0 (108000 - 107932.98 - 67.02)', soItem: { qty: 108000, delivered_qty: 107932.98, custom_delivery_note_qty_in_draft: 67.02, conversion_factor: 1 } }
 ]
 
 const allocateCases = [
@@ -56,7 +59,8 @@ const allocateCases = [
   { name: 'nothing to allocate', dispensedLitres: 0, candidates: [cand('SO-A', soItem('soi-a', 1000))] },
   { name: 'dust leftover rounds to zero', dispensedLitres: 1000.0000000001, candidates: [cand('SO-A', soItem('soi-a', 1000))] },
   { name: 'no candidates', dispensedLitres: 50, candidates: [] },
-  { name: 'a returned qty is not freed twice', dispensedLitres: 300, candidates: [cand('SO-A', soItem('soi-a', 1000, { delivered_qty: 900, returned_qty: 100 })), cand('SO-B', soItem('soi-b', 1000))] }
+  { name: 'a returned qty is not freed twice', dispensedLitres: 300, candidates: [cand('SO-A', soItem('soi-a', 1000, { delivered_qty: 900, returned_qty: 100 })), cand('SO-B', soItem('soi-b', 1000))] },
+  { name: 'a used-up line left with float dust gets no line; all litres go to the next', dispensedLitres: 500, candidates: [cand('SO-A', soItem('soi-a', 350000, { delivered_qty: 331322.61, custom_delivery_note_qty_in_draft: 18677.39 })), cand('SO-B', soItem('soi-b', 1000))] }
 ]
 
 const reconcileCases = [
@@ -72,7 +76,8 @@ const reconcileCases = [
   { name: 'imperial gallon last line grows in gallons, spills onto a litre SO', existingLines: [igLine('SO-IG', 'soi-ig', 100)], newQtyLitres: 1000, deltaCandidates: [cand('SO-IG', igItem('soi-ig', 150, { delivered_qty: 100 })), cand('SO-L', soItem('soi-l', 10000))] },
   { name: 'increase on a line with a return takes the returned qty once, then spills', existingLines: [line('SO-A', 'soi-a', 800)], newQtyLitres: 1100, deltaCandidates: [cand('SO-A', soItem('soi-a', 1000, { delivered_qty: 900, returned_qty: 100 })), cand('SO-B', soItem('soi-b', 1000))] },
   { name: 'spill onto an imperial gallon SO', existingLines: [line('SO-A', 'soi-a', 1000)], newQtyLitres: 1454.6, deltaCandidates: [cand('SO-A', soItem('soi-a', 1000, { delivered_qty: 1000 })), cand('SO-IG', igItem('soi-ig', 500))] },
-  { name: 'no lines', existingLines: [], newQtyLitres: 10, deltaCandidates: [] }
+  { name: 'no lines', existingLines: [], newQtyLitres: 10, deltaCandidates: [] },
+  { name: 'increase skips a used-up SO left with float dust and lands on the next SO', existingLines: [line('SO-A', 'soi-a', 1000)], newQtyLitres: 1300, deltaCandidates: [cand('SO-A', soItem('soi-a', 1000, { delivered_qty: 1000 })), cand('SO-B', soItem('soi-b', 108000, { delivered_qty: 107932.98, custom_delivery_note_qty_in_draft: 67.02 })), cand('SO-C', soItem('soi-c', 1000))] }
 ]
 
 // ---- execute ----------------------------------------------------------------
