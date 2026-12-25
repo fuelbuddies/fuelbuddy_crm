@@ -212,7 +212,7 @@ def _ex_vat_rate(item_code, uom, transaction_date=None):
 		),
 		item_code,
 	)
-	base_rate = rows[0][1] if rows else 0
+	base_rate = rows[0].price_list_rate if rows else 0
 	if not base_rate:
 		frappe.msgprint(
 			_("No '{0}' price found for {1}; rate set to 0.").format(_EX_VAT_PRICE_LIST, item_code),
